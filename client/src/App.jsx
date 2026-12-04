@@ -5,7 +5,9 @@ import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import ProtectedRoute from './components/common/ProtectedRoute'
 import AdminDashboard from './pages/admin/AdminDashboard'
-
+import ResidentDashboard from './pages/resident/ResidentDashboard'
+import ReportWaste from './pages/resident/ReportWaste'
+import RequestCollection from './pages/resident/RequestCollection'
 function HomePage() {
   return (
     <main className="min-h-screen bg-green-50">
@@ -61,15 +63,22 @@ function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-
-      <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
-        <Route
-          path="/resident/dashboard"
-          element={<DashboardPlaceholder title="Resident Dashboard" />}
-        />
-      </Route>
-
+      <Route path="/register" element={<RegisterPage />} 
+      />
+     <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
+  <Route
+    path="/resident/dashboard"
+    element={<ResidentDashboard />}
+  />
+  <Route
+    path="/resident/report-waste"
+    element={<ReportWaste />}
+  />
+  <Route
+  path="/resident/request-collection"
+  element={<RequestCollection />}
+/>
+</Route>
       <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
         <Route
           path="/collector/dashboard"
