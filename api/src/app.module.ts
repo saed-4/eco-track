@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { WasteReportsModule } from './waste-reports/waste-reports.module.js';
 import { CollectionRequestsModule } from './collection-requests/collection-requests.module.js';
 import { RecyclingCentresModule } from './recycling-centres/recycling-centres.module.js';
+import { GreenImpactModule } from './green-impact/green-impact.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,6 +23,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     WasteReportsModule,
     CollectionRequestsModule,
     RecyclingCentresModule,
+    GreenImpactModule,
   ],
   controllers: [AppController],
   providers: [AppService],
