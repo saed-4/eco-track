@@ -1,0 +1,161 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  RESIDENT
+  COLLECTOR
+  ADMIN
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      UserRole @default(RESIDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  points Int @default(0)
+achievements UserAchievement[]
+wasteReports       WasteReport[]      @relation("ResidentReports")
+assignedReports    WasteReport[]      @relation("AssignedReports")
+collectionRequests CollectionRequest[] @relation("ResidentCollections")
+assignedCollections CollectionRequest[] @relation("AssignedCollections")
+activitySubmissions ActivitySubmission[] @relation("SubmittedActivities")
+reviewedActivities  ActivitySubmission[] @relation("ReviewedActivities")
+}
+
+enum WasteCategory {
+  GENERAL
+  PLASTIC
+  PAPER
+  GLASS
+  METAL
+  ORGANIC
+  ELECTRONIC
+  HAZARDOUS
+}
+
+enum ReportStatus {
+  PENDING
+  VERIFIED
+  ASSIGNED
+  RESOLVED
+  REJECTED
+}
+
+model WasteReport {
+  id                 Int          @id @default(autoincrement())
+  title              String
+  description        String
+  category           WasteCategory
+  status             ReportStatus @default(PENDING)
+  latitude           Float
+  longitude          Float
+  imageUrl           String?
+  residentId         Int
+  assignedCollectorId Int?
+  resident           User         @relation("ResidentReports", fields: [residentId], references: [id])
+  assignedCollector  User?        @relation("AssignedReports", fields: [assignedCollectorId], references: [id])
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+}
+
+enum CollectionStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model CollectionRequest {
+  id                  Int              @id @default(autoincrement())
+  wasteType           WasteCategory
+  description         String?
+  address             String
+  latitude            Float
+  longitude           Float
+  status              CollectionStatus @default(PENDING)
+  scheduledAt         DateTime?
+  residentId          Int
+  assignedCollectorId Int?
+  resident            User             @relation("ResidentCollections", fields: [residentId], references: [id])
+  assignedCollector   User?            @relation("AssignedCollections", fields: [assignedCollectorId], references: [id])
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+}
+
+model RecyclingCentre {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  address     String
+  latitude    Float
+  longitude   Float
+  phone       String?
+  acceptedWaste String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ActivitySubmission {
+  id             Int                @id @default(autoincrement())
+  userId         Int
+  activityType   ActivityType
+  description    String
+  proofImageUrl  String?
+  status         VerificationStatus @default(PENDING)
+  pointsAwarded  Int                @default(0)
+  reviewedById   Int?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+
+  user       User  @relation("SubmittedActivities", fields: [userId], references: [id])
+  reviewedBy User? @relation("ReviewedActivities", fields: [reviewedById], references: [id])
+}
+
+enum ActivityType {
+  RECYCLING
+  COMMUNITY_CLEANUP
+  TREE_PLANTING
+  WASTE_SORTING
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Achievement {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String
+  pointsRequired Int
+  createdAt   DateTime @default(now())
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  achievementId Int
+  earnedAt      DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id])
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+
+  @@unique([userId, achievementId])
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+coverage/
+.DS_Store
+*.log
+*.tsbuildinfo
+.agents/
+.claude/skills/
+.windsurf/
+skills-lock.json
+# Exclude Claude configuration
+**/.claude/
+**/CLAUDE.md
