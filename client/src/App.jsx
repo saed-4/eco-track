@@ -4,10 +4,13 @@ import Navbar from './components/common/Navbar'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import ProtectedRoute from './components/common/ProtectedRoute'
+
 import AdminDashboard from './pages/admin/AdminDashboard'
 import ResidentDashboard from './pages/resident/ResidentDashboard'
 import ReportWaste from './pages/resident/ReportWaste'
 import RequestCollection from './pages/resident/RequestCollection'
+import CollectorDashboard from './pages/collector/CollectorDashboard'
+
 function HomePage() {
   return (
     <main className="min-h-screen bg-green-50">
@@ -44,53 +47,28 @@ function HomePage() {
   )
 }
 
-function DashboardPlaceholder({ title }) {
-  return (
-    <div className="min-h-screen bg-green-50">
-      <Navbar />
-      <main className="max-w-7xl mx-auto px-6 py-12">
-        <h1 className="text-3xl font-bold text-green-800">{title}</h1>
-        <p className="mt-3 text-gray-600">
-          Your EcoTrack dashboard will appear here.
-        </p>
-      </main>
-    </div>
-  )
-}
-
 function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} 
-      />
-     <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
-  <Route
-    path="/resident/dashboard"
-    element={<ResidentDashboard />}
-  />
-  <Route
-    path="/resident/report-waste"
-    element={<ReportWaste />}
-  />
-  <Route
-  path="/resident/request-collection"
-  element={<RequestCollection />}
-/>
-</Route>
-      <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
-        <Route
-          path="/collector/dashboard"
-          element={<DashboardPlaceholder title="Collector Dashboard" />}
-        />
+      <Route path="/register" element={<RegisterPage />} />
+
+      {/* Resident routes */}
+      <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
+        <Route path="/resident/dashboard" element={<ResidentDashboard />} />
+        <Route path="/resident/report-waste" element={<ReportWaste />} />
+        <Route path="/resident/request-collection" element={<RequestCollection />} />
       </Route>
 
+      {/* Collector routes */}
+      <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
+        <Route path="/collector/dashboard" element={<CollectorDashboard />} />
+      </Route>
+
+      {/* Admin routes */}
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-        <Route
-          path="/admin/dashboard"
-          element={<AdminDashboard />}
-        />
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
       </Route>
     </Routes>
   )
