@@ -1,0 +1,90 @@
+
+import { Routes, Route } from 'react-router-dom'
+import Navbar from './components/common/Navbar'
+import LoginPage from './pages/auth/LoginPage'
+import RegisterPage from './pages/auth/RegisterPage'
+import ProtectedRoute from './components/common/ProtectedRoute'
+import AdminDashboard from './pages/admin/AdminDashboard'
+
+function HomePage() {
+  return (
+    <main className="min-h-screen bg-green-50">
+      <Navbar />
+      <section className="max-w-7xl mx-auto px-6 py-24">
+        <div className="max-w-2xl">
+          <span className="bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-semibold">
+            A cleaner Mombasa starts with us
+          </span>
+
+          <h1 className="mt-8 text-5xl font-bold text-gray-900 leading-tight">
+            Together for a
+            <span className="text-green-700">
+              {' '}Cleaner, Greener Mombasa
+            </span>
+          </h1>
+
+          <p className="mt-6 text-lg text-gray-600 leading-8">
+            Report waste problems, request collections, discover recycling
+            centres and make a measurable difference in your community.
+          </p>
+
+          <div className="mt-8 flex gap-4">
+            <a href="/register" className="bg-green-700 text-white px-6 py-3 rounded-lg hover:bg-green-800">
+              Join EcoTrack
+            </a>
+            <a href="/login" className="border border-green-700 text-green-700 px-6 py-3 rounded-lg hover:bg-green-100">
+              Sign In
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+function DashboardPlaceholder({ title }) {
+  return (
+    <div className="min-h-screen bg-green-50">
+      <Navbar />
+      <main className="max-w-7xl mx-auto px-6 py-12">
+        <h1 className="text-3xl font-bold text-green-800">{title}</h1>
+        <p className="mt-3 text-gray-600">
+          Your EcoTrack dashboard will appear here.
+        </p>
+      </main>
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
+        <Route
+          path="/resident/dashboard"
+          element={<DashboardPlaceholder title="Resident Dashboard" />}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
+        <Route
+          path="/collector/dashboard"
+          element={<DashboardPlaceholder title="Collector Dashboard" />}
+        />
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+        <Route
+          path="/admin/dashboard"
+          element={<AdminDashboard />}
+        />
+      </Route>
+    </Routes>
+  )
+}
+
+export default App
