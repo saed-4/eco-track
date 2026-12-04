@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { WasteReportsModule } from './waste-reports/waste-reports.module.js';
 import { CollectionRequestsModule } from './collection-requests/collection-requests.module.js';
+import { RecyclingCentresModule } from './recycling-centres/recycling-centres.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,6 +21,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     WasteReportsModule,
     CollectionRequestsModule,
+    RecyclingCentresModule,
   ],
   controllers: [AppController],
   providers: [AppService],
