@@ -9,12 +9,14 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import ResidentDashboard from './pages/resident/ResidentDashboard'
 import ReportWaste from './pages/resident/ReportWaste'
 import RequestCollection from './pages/resident/RequestCollection'
+import RecyclingCentres from './pages/resident/RecyclingCentres'
 import CollectorDashboard from './pages/collector/CollectorDashboard'
 
 function HomePage() {
   return (
     <main className="min-h-screen bg-green-50">
       <Navbar />
+
       <section className="max-w-7xl mx-auto px-6 py-24">
         <div className="max-w-2xl">
           <span className="bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-semibold">
@@ -33,12 +35,26 @@ function HomePage() {
             centres and make a measurable difference in your community.
           </p>
 
-          <div className="mt-8 flex gap-4">
-            <a href="/register" className="bg-green-700 text-white px-6 py-3 rounded-lg hover:bg-green-800">
+          <div className="mt-8 flex flex-wrap gap-4">
+            <a
+              href="/register"
+              className="bg-green-700 text-white px-6 py-3 rounded-lg hover:bg-green-800"
+            >
               Join EcoTrack
             </a>
-            <a href="/login" className="border border-green-700 text-green-700 px-6 py-3 rounded-lg hover:bg-green-100">
+
+            <a
+              href="/login"
+              className="border border-green-700 text-green-700 px-6 py-3 rounded-lg hover:bg-green-100"
+            >
               Sign In
+            </a>
+
+            <a
+              href="/recycling-centres"
+              className="border border-green-700 text-green-700 px-6 py-3 rounded-lg hover:bg-green-100"
+            >
+              Find Recycling Centres
             </a>
           </div>
         </div>
@@ -54,11 +70,20 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
+      {/* Public recycling centre directory */}
+      <Route
+        path="/recycling-centres"
+        element={<RecyclingCentres />}
+      />
+
       {/* Resident routes */}
       <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
         <Route path="/resident/dashboard" element={<ResidentDashboard />} />
         <Route path="/resident/report-waste" element={<ReportWaste />} />
-        <Route path="/resident/request-collection" element={<RequestCollection />} />
+        <Route
+          path="/resident/request-collection"
+          element={<RequestCollection />}
+        />
       </Route>
 
       {/* Collector routes */}
