@@ -10,6 +10,7 @@ import ResidentDashboard from './pages/resident/ResidentDashboard'
 import ReportWaste from './pages/resident/ReportWaste'
 import RequestCollection from './pages/resident/RequestCollection'
 import RecyclingCentres from './pages/resident/RecyclingCentres'
+import GreenImpact from './pages/resident/GreenImpact'
 import CollectorDashboard from './pages/collector/CollectorDashboard'
 
 function HomePage() {
@@ -70,13 +71,11 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
-      {/* Public recycling centre directory */}
       <Route
         path="/recycling-centres"
         element={<RecyclingCentres />}
       />
 
-      {/* Resident routes */}
       <Route element={<ProtectedRoute allowedRoles={['RESIDENT']} />}>
         <Route path="/resident/dashboard" element={<ResidentDashboard />} />
         <Route path="/resident/report-waste" element={<ReportWaste />} />
@@ -84,14 +83,13 @@ function App() {
           path="/resident/request-collection"
           element={<RequestCollection />}
         />
+        <Route path="/resident/green-impact" element={<GreenImpact />} />
       </Route>
 
-      {/* Collector routes */}
       <Route element={<ProtectedRoute allowedRoles={['COLLECTOR']} />}>
         <Route path="/collector/dashboard" element={<CollectorDashboard />} />
       </Route>
 
-      {/* Admin routes */}
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
       </Route>

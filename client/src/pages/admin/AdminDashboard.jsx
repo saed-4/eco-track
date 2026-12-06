@@ -8,6 +8,10 @@ import {
   Leaf,
   RefreshCw,
   UserCheck,
+  Award,
+  CheckCircle,
+  XCircle,
+  Clock,
 } from 'lucide-react'
 import api from '../../api/axios'
 import Navbar from '../../components/common/Navbar'
@@ -23,9 +27,12 @@ function AdminDashboard() {
 
   const [collections, setCollections] = useState([])
   const [collectors, setCollectors] = useState([])
+  const [activities, setActivities] = useState([])
   const [selectedCollectors, setSelectedCollectors] = useState({})
+  const [activityPoints, setActivityPoints] = useState({})
   const [loading, setLoading] = useState(true)
   const [assigningId, setAssigningId] = useState(null)
+  const [reviewingId, setReviewingId] = useState(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
@@ -34,7 +41,7 @@ function AdminDashboard() {
     setError('')
 
     try {
-      const [users, reports, collectionResponse, centres, activities] =
+      const [users, reports, collectionResponse, centres, activityResponse] =
         await Promise.all([
           api.get('/users'),
           api.get('/waste-reports'),
@@ -45,16 +52,18 @@ function AdminDashboard() {
 
       const allUsers = users.data
       const allCollections = collectionResponse.data
+      const allActivities = activityResponse.data
 
       setCollectors(allUsers.filter((user) => user.role === 'COLLECTOR'))
       setCollections(allCollections)
+      setActivities(allActivities)
 
       setStats({
         users: allUsers.length,
         reports: reports.data.length,
         collections: allCollections.length,
         centres: centres.data.length,
-        activities: activities.data.length,
+        activities: allActivities.length,
       })
     } catch (err) {
       setError(
@@ -100,6 +109,47 @@ function AdminDashboard() {
     }
   }
 
+  const handleReviewActivity = async (activityId, status) => {
+    const points =
+      status === 'APPROVED'
+        ? Number(activityPoints[activityId] ?? 20)
+        : 0
+
+    if (
+      status === 'APPROVED' &&
+      (!Number.isInteger(points) || points < 0)
+    ) {
+      setError('Please enter a valid non-negative whole number of points.')
+      return
+    }
+
+    setReviewingId(activityId)
+    setError('')
+    setSuccess('')
+
+    try {
+      await api.patch(`/green-impact/activities/${activityId}/review`, {
+        status,
+        pointsAwarded: points,
+      })
+
+      setSuccess(
+        status === 'APPROVED'
+          ? `Activity #${activityId} approved. ${points} points awarded.`
+          : `Activity #${activityId} rejected.`,
+      )
+
+      await loadDashboard()
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        'Could not review this activity.',
+      )
+    } finally {
+      setReviewingId(null)
+    }
+  }
+
   const cards = [
     { title: 'Total Users', value: stats.users, icon: Users },
     { title: 'Waste Reports', value: stats.reports, icon: Trash2 },
@@ -107,6 +157,20 @@ function AdminDashboard() {
     { title: 'Recycling Centres', value: stats.centres, icon: Recycle },
     { title: 'Green Activities', value: stats.activities, icon: Leaf },
   ]
+
+  const pendingActivities = activities.filter(
+    (activity) => activity.status === 'PENDING',
+  )
+
+  const reviewedActivities = activities.filter(
+    (activity) => activity.status !== 'PENDING',
+  )
+
+  const getStatusStyle = (status) => {
+    if (status === 'APPROVED') return 'bg-green-100 text-green-800'
+    if (status === 'REJECTED') return 'bg-red-100 text-red-800'
+    return 'bg-yellow-100 text-yellow-800'
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -149,6 +213,7 @@ function AdminDashboard() {
           <p className="text-gray-600">Loading dashboard...</p>
         ) : (
           <>
+            {/* Dashboard statistics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
               {cards.map(({ title, value, icon: Icon }) => (
                 <div
@@ -167,7 +232,8 @@ function AdminDashboard() {
               ))}
             </div>
 
-            <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+            {/* Collection assignments */}
+            <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
               <div className="flex items-center gap-3 mb-6">
                 <UserCheck className="text-green-700" size={26} />
                 <div>
@@ -269,6 +335,188 @@ function AdminDashboard() {
                   No registered collectors found. Register a collector account
                   before assigning requests.
                 </p>
+              )}
+            </section>
+
+            {/* Green Impact activity verification */}
+            <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
+              <div className="flex items-center gap-3 mb-6">
+                <Award className="text-green-700" size={28} />
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    Green Impact Verification
+                  </h2>
+                  <p className="text-gray-500 text-sm">
+                    Review resident activities and award environmental points.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 mb-6">
+                <div className="bg-yellow-50 rounded-lg p-4 flex-1 min-w-36">
+                  <Clock className="text-yellow-700 mb-2" size={22} />
+                  <p className="text-sm text-gray-600">Awaiting review</p>
+                  <p className="text-2xl font-bold text-yellow-800">
+                    {pendingActivities.length}
+                  </p>
+                </div>
+
+                <div className="bg-green-50 rounded-lg p-4 flex-1 min-w-36">
+                  <CheckCircle className="text-green-700 mb-2" size={22} />
+                  <p className="text-sm text-gray-600">Reviewed</p>
+                  <p className="text-2xl font-bold text-green-800">
+                    {reviewedActivities.length}
+                  </p>
+                </div>
+              </div>
+
+              <h3 className="font-semibold text-gray-900 mb-4">
+                Pending Activities
+              </h3>
+
+              {pendingActivities.length === 0 ? (
+                <p className="text-gray-500 bg-gray-50 p-4 rounded-lg">
+                  There are no activities waiting for verification.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {pendingActivities.map((activity) => (
+                    <div
+                      key={activity.id}
+                      className="border border-gray-200 rounded-lg p-5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:justify-between gap-3">
+                        <div>
+                          <h4 className="font-bold text-gray-900">
+                            {activity.activityType.replaceAll('_', ' ')}
+                          </h4>
+
+                          <p className="text-sm text-gray-500 mt-1">
+                            Submitted by:{' '}
+                            {activity.user?.name || 'Unknown resident'}
+                          </p>
+
+                          <p className="text-sm text-gray-500">
+                            {activity.user?.email || ''}
+                          </p>
+                        </div>
+
+                        <span className="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-semibold h-fit">
+                          PENDING
+                        </span>
+                      </div>
+
+                      <p className="text-gray-700 mt-4 whitespace-pre-wrap">
+                        {activity.description}
+                      </p>
+
+                      {activity.proofImageUrl && (
+                        <a
+                          href={activity.proofImageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block text-green-700 underline text-sm mt-3"
+                        >
+                          View proof image
+                        </a>
+                      )}
+
+                      <div className="mt-5 flex flex-col sm:flex-row sm:items-end gap-3">
+                        <div className="flex-1">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Points to award
+                          </label>
+
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={activityPoints[activity.id] ?? 20}
+                            onChange={(e) =>
+                              setActivityPoints((previous) => ({
+                                ...previous,
+                                [activity.id]: e.target.value,
+                              }))
+                            }
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2"
+                          />
+                        </div>
+
+                        <button
+                          onClick={() =>
+                            handleReviewActivity(activity.id, 'APPROVED')
+                          }
+                          disabled={reviewingId === activity.id}
+                          className="flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 disabled:bg-gray-400 text-white px-5 py-2 rounded-lg"
+                        >
+                          <CheckCircle size={18} />
+                          {reviewingId === activity.id
+                            ? 'Processing...'
+                            : 'Approve'}
+                        </button>
+
+                        <button
+                          onClick={() =>
+                            handleReviewActivity(activity.id, 'REJECTED')
+                          }
+                          disabled={reviewingId === activity.id}
+                          className="flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white px-5 py-2 rounded-lg"
+                        >
+                          <XCircle size={18} />
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Previously reviewed activities */}
+            <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+              <h2 className="text-xl font-bold text-gray-900 mb-5">
+                Reviewed Activities
+              </h2>
+
+              {reviewedActivities.length === 0 ? (
+                <p className="text-gray-500">
+                  No activities have been reviewed yet.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {reviewedActivities.map((activity) => (
+                    <div
+                      key={activity.id}
+                      className="border border-gray-200 rounded-lg p-4 flex flex-col sm:flex-row sm:justify-between gap-3"
+                    >
+                      <div>
+                        <h3 className="font-semibold text-gray-900">
+                          {activity.activityType.replaceAll('_', ' ')}
+                        </h3>
+
+                        <p className="text-sm text-gray-500">
+                          {activity.user?.name || 'Unknown resident'}
+                        </p>
+
+                        <p className="text-sm text-gray-600 mt-1">
+                          {activity.description}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-start sm:items-end gap-2">
+                        <span
+                          className={`text-xs font-semibold px-3 py-1 rounded-full ${getStatusStyle(activity.status)}`}
+                        >
+                          {activity.status}
+                        </span>
+
+                        <span className="text-sm font-semibold text-green-700">
+                          {activity.pointsAwarded || 0} points
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </section>
           </>
