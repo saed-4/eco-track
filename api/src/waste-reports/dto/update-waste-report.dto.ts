@@ -1,3 +1,4 @@
+
 import {
   IsString,
   IsNotEmpty,
@@ -8,7 +9,10 @@ import {
   MaxLength,
 } from 'class-validator';
 
-import { WasteCategory } from '../../generated/prisma/enums.js';
+import {
+  WasteCategory,
+  ReportStatus,
+} from '../../generated/prisma/enums.js';
 
 export class UpdateWasteReportDto {
   @IsOptional()
@@ -37,4 +41,8 @@ export class UpdateWasteReportDto {
   @IsOptional()
   @IsUrl()
   imageUrl?: string;
+
+  @IsOptional()
+  @IsEnum(ReportStatus)
+  status?: ReportStatus;
 }

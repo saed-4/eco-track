@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   NotFoundException,
@@ -65,6 +66,12 @@ export class WasteReportsService {
 
     if (report.residentId !== userId && role !== 'ADMIN') {
       throw new ForbiddenException('You cannot update this report');
+    }
+
+    if (dto.status !== undefined && role !== 'ADMIN') {
+      throw new ForbiddenException(
+        'Only administrators can change report status',
+      );
     }
 
     return this.prisma.wasteReport.update({

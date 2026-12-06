@@ -12,6 +12,7 @@ import {
   CheckCircle,
   XCircle,
   Clock,
+  Eye,
 } from 'lucide-react'
 import api from '../../api/axios'
 import Navbar from '../../components/common/Navbar'
@@ -28,11 +29,16 @@ function AdminDashboard() {
   const [collections, setCollections] = useState([])
   const [collectors, setCollectors] = useState([])
   const [activities, setActivities] = useState([])
+  const [reports, setReports] = useState([])
+
   const [selectedCollectors, setSelectedCollectors] = useState({})
   const [activityPoints, setActivityPoints] = useState({})
+
   const [loading, setLoading] = useState(true)
   const [assigningId, setAssigningId] = useState(null)
   const [reviewingId, setReviewingId] = useState(null)
+  const [updatingReportId, setUpdatingReportId] = useState(null)
+
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
@@ -41,7 +47,7 @@ function AdminDashboard() {
     setError('')
 
     try {
-      const [users, reports, collectionResponse, centres, activityResponse] =
+      const [users, reportResponse, collectionResponse, centres, activityResponse] =
         await Promise.all([
           api.get('/users'),
           api.get('/waste-reports'),
@@ -53,14 +59,16 @@ function AdminDashboard() {
       const allUsers = users.data
       const allCollections = collectionResponse.data
       const allActivities = activityResponse.data
+      const allReports = reportResponse.data
 
       setCollectors(allUsers.filter((user) => user.role === 'COLLECTOR'))
       setCollections(allCollections)
       setActivities(allActivities)
+      setReports(allReports)
 
       setStats({
         users: allUsers.length,
-        reports: reports.data.length,
+        reports: allReports.length,
         collections: allCollections.length,
         centres: centres.data.length,
         activities: allActivities.length,
@@ -97,7 +105,6 @@ function AdminDashboard() {
       })
 
       setSuccess(`Collection request #${requestId} assigned successfully.`)
-
       await loadDashboard()
     } catch (err) {
       setError(
@@ -150,6 +157,26 @@ function AdminDashboard() {
     }
   }
 
+  const handleReportStatus = async (reportId, status) => {
+    setUpdatingReportId(reportId)
+    setError('')
+    setSuccess('')
+
+    try {
+      await api.patch(`/waste-reports/${reportId}`, { status })
+
+      setSuccess(`Waste report #${reportId} updated to ${status}.`)
+      await loadDashboard()
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+        'Could not update the waste report.',
+      )
+    } finally {
+      setUpdatingReportId(null)
+    }
+  }
+
   const cards = [
     { title: 'Total Users', value: stats.users, icon: Users },
     { title: 'Waste Reports', value: stats.reports, icon: Trash2 },
@@ -166,9 +193,28 @@ function AdminDashboard() {
     (activity) => activity.status !== 'PENDING',
   )
 
+  const pendingReports = reports.filter(
+    (report) => report.status === 'PENDING',
+  )
+
   const getStatusStyle = (status) => {
-    if (status === 'APPROVED') return 'bg-green-100 text-green-800'
-    if (status === 'REJECTED') return 'bg-red-100 text-red-800'
+    if (
+      status === 'APPROVED' ||
+      status === 'VERIFIED' ||
+      status === 'RESOLVED' ||
+      status === 'COMPLETED'
+    ) {
+      return 'bg-green-100 text-green-800'
+    }
+
+    if (status === 'REJECTED' || status === 'CANCELLED') {
+      return 'bg-red-100 text-red-800'
+    }
+
+    if (status === 'ASSIGNED' || status === 'IN_PROGRESS') {
+      return 'bg-blue-100 text-blue-800'
+    }
+
     return 'bg-yellow-100 text-yellow-800'
   }
 
@@ -231,6 +277,139 @@ function AdminDashboard() {
                 </div>
               ))}
             </div>
+
+            {/* Waste reports management */}
+            <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
+              <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div className="flex items-center gap-3">
+                  <Trash2 className="text-green-700" size={27} />
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-900">
+                      Waste Reports Management
+                    </h2>
+                    <p className="text-gray-500 text-sm">
+                      Review reports submitted by residents.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold">
+                  {pendingReports.length} pending
+                </span>
+              </div>
+
+              {reports.length === 0 ? (
+                <p className="text-gray-500 bg-gray-50 p-4 rounded-lg">
+                  No waste reports have been submitted.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {reports.map((report) => (
+                    <div
+                      key={report.id}
+                      className="border border-gray-200 rounded-lg p-5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:justify-between gap-3">
+                        <div>
+                          <h3 className="font-bold text-gray-900">
+                            {report.title} — Report #{report.id}
+                          </h3>
+
+                          <p className="text-sm text-gray-500 mt-1">
+                            Submitted by:{' '}
+                            {report.resident?.name || 'Unknown resident'}
+                          </p>
+
+                          <p className="text-sm text-gray-500">
+                            Category: {report.category}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-semibold h-fit ${getStatusStyle(report.status)}`}
+                        >
+                          {report.status}
+                        </span>
+                      </div>
+
+                      <p className="text-gray-700 mt-4 whitespace-pre-wrap">
+                        {report.description}
+                      </p>
+
+                      <p className="text-sm text-gray-500 mt-3">
+                        Location: {report.latitude}, {report.longitude}
+                      </p>
+
+                      {report.imageUrl && (
+                        <a
+                          href={report.imageUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 text-green-700 underline text-sm mt-3"
+                        >
+                          <Eye size={16} />
+                          View report image
+                        </a>
+                      )}
+
+                      <div className="flex flex-wrap gap-2 mt-5">
+                        <button
+                          onClick={() =>
+                            handleReportStatus(report.id, 'VERIFIED')
+                          }
+                          disabled={
+                            updatingReportId === report.id ||
+                            report.status === 'VERIFIED' ||
+                            report.status === 'RESOLVED' ||
+                            report.status === 'REJECTED'
+                          }
+                          className="flex items-center gap-2 bg-blue-700 hover:bg-blue-800 disabled:bg-gray-300 text-white px-4 py-2 rounded-lg text-sm"
+                        >
+                          <CheckCircle size={16} />
+                          Verify
+                        </button>
+
+                        <button
+                          onClick={() =>
+                            handleReportStatus(report.id, 'RESOLVED')
+                          }
+                          disabled={
+                            updatingReportId === report.id ||
+                            report.status === 'RESOLVED' ||
+                            report.status === 'REJECTED'
+                          }
+                          className="flex items-center gap-2 bg-green-700 hover:bg-green-800 disabled:bg-gray-300 text-white px-4 py-2 rounded-lg text-sm"
+                        >
+                          <CheckCircle size={16} />
+                          Mark Resolved
+                        </button>
+
+                        <button
+                          onClick={() =>
+                            handleReportStatus(report.id, 'REJECTED')
+                          }
+                          disabled={
+                            updatingReportId === report.id ||
+                            report.status === 'REJECTED' ||
+                            report.status === 'RESOLVED'
+                          }
+                          className="flex items-center gap-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-300 text-white px-4 py-2 rounded-lg text-sm"
+                        >
+                          <XCircle size={16} />
+                          Reject
+                        </button>
+
+                        {updatingReportId === report.id && (
+                          <span className="text-sm text-gray-500 self-center">
+                            Updating...
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             {/* Collection assignments */}
             <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
