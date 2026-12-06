@@ -13,6 +13,10 @@ import {
   XCircle,
   Clock,
   Eye,
+  MapPin,
+ Plus,
+ Pencil,
+ Save,
 } from 'lucide-react'
 import api from '../../api/axios'
 import Navbar from '../../components/common/Navbar'
@@ -41,7 +45,18 @@ function AdminDashboard() {
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+   const [centres, setCentres] = useState([])
+const [editingCentreId, setEditingCentreId] = useState(null)
 
+const [centreForm, setCentreForm] = useState({
+  name: '',
+  description: '',
+  address: '',
+  latitude: '',
+  longitude: '',
+  phone: '',
+  acceptedWaste: '',
+})
   const loadDashboard = async () => {
     setLoading(true)
     setError('')
@@ -62,6 +77,7 @@ function AdminDashboard() {
       const allReports = reportResponse.data
 
       setCollectors(allUsers.filter((user) => user.role === 'COLLECTOR'))
+      setCentres(centres.data)
       setCollections(allCollections)
       setActivities(allActivities)
       setReports(allReports)
@@ -176,7 +192,108 @@ function AdminDashboard() {
       setUpdatingReportId(null)
     }
   }
+   const resetCentreForm = () => {
+  setCentreForm({
+    name: '',
+    description: '',
+    address: '',
+    latitude: '',
+    longitude: '',
+    phone: '',
+    acceptedWaste: '',
+  })
+  setEditingCentreId(null)
+}
 
+const handleCentreSubmit = async (e) => {
+  e.preventDefault()
+  setError('')
+  setSuccess('')
+
+  const latitude = Number(centreForm.latitude)
+  const longitude = Number(centreForm.longitude)
+
+  if (
+    centreForm.latitude === '' ||
+    centreForm.longitude === '' ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    setError('Enter valid latitude and longitude coordinates.')
+    return
+  }
+
+  const payload = {
+    ...centreForm,
+    latitude,
+    longitude,
+    acceptedWaste: centreForm.acceptedWaste
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  }
+
+  try {
+    if (editingCentreId) {
+      await api.patch(
+        `/recycling-centres/${editingCentreId}`,
+        payload,
+      )
+      setSuccess('Recycling centre updated successfully.')
+    } else {
+      await api.post('/recycling-centres', payload)
+      setSuccess('Recycling centre added successfully.')
+    }
+
+    resetCentreForm()
+    await loadDashboard()
+  } catch (err) {
+    setError(
+      err.response?.data?.message ||
+      'Could not save the recycling centre.',
+    )
+  }
+}
+
+const handleEditCentre = (centre) => {
+  setEditingCentreId(centre.id)
+
+  setCentreForm({
+    name: centre.name || '',
+    description: centre.description || '',
+    address: centre.address || '',
+    latitude: String(centre.latitude),
+    longitude: String(centre.longitude),
+    phone: centre.phone || '',
+    acceptedWaste: (centre.acceptedWaste || []).join(', '),
+  })
+
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+const handleDeleteCentre = async (centreId) => {
+  if (!window.confirm('Are you sure you want to delete this recycling centre?')) {
+    return
+  }
+
+  setError('')
+  setSuccess('')
+
+  try {
+    await api.delete(`/recycling-centres/${centreId}`)
+    setSuccess('Recycling centre deleted successfully.')
+    await loadDashboard()
+  } catch (err) {
+    setError(
+      err.response?.data?.message ||
+      'Could not delete the recycling centre.',
+    )
+  }
+}
   const cards = [
     { title: 'Total Users', value: stats.users, icon: Users },
     { title: 'Waste Reports', value: stats.reports, icon: Trash2 },
@@ -277,7 +394,203 @@ function AdminDashboard() {
                 </div>
               ))}
             </div>
+            
+            {/* Recycling centres management */}
+<section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
+  <div className="flex items-center gap-3 mb-6">
+    <Recycle className="text-green-700" size={27} />
+    <div>
+      <h2 className="text-xl font-bold text-gray-900">
+        Recycling Centres Management
+      </h2>
+      <p className="text-gray-500 text-sm">
+        Add, update and manage recycling centres in Mombasa.
+      </p>
+    </div>
+  </div>
 
+  <form onSubmit={handleCentreSubmit} className="space-y-4 mb-8">
+    <h3 className="font-semibold text-gray-800">
+      {editingCentreId ? 'Edit Recycling Centre' : 'Add New Recycling Centre'}
+    </h3>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <input
+        required
+        maxLength={150}
+        placeholder="Centre name"
+        value={centreForm.name}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, name: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2"
+      />
+
+      <input
+        placeholder="Phone number"
+        value={centreForm.phone}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, phone: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2"
+      />
+
+      <input
+        required
+        placeholder="Address"
+        value={centreForm.address}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, address: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2 md:col-span-2"
+      />
+
+      <textarea
+        placeholder="Description"
+        value={centreForm.description}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, description: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2 md:col-span-2"
+        rows={2}
+      />
+
+      <input
+        required
+        type="number"
+        step="any"
+        placeholder="Latitude"
+        value={centreForm.latitude}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, latitude: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2"
+      />
+
+      <input
+        required
+        type="number"
+        step="any"
+        placeholder="Longitude"
+        value={centreForm.longitude}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, longitude: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2"
+      />
+
+      <input
+        required
+        placeholder="Accepted waste (e.g. PLASTIC, PAPER, GLASS)"
+        value={centreForm.acceptedWaste}
+        onChange={(e) =>
+          setCentreForm({ ...centreForm, acceptedWaste: e.target.value })
+        }
+        className="border rounded-lg px-3 py-2 md:col-span-2"
+      />
+    </div>
+
+    <p className="text-xs text-gray-500">
+      Separate accepted waste types with commas.
+    </p>
+
+    <div className="flex flex-wrap gap-3">
+      <button
+        type="submit"
+        className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-5 py-2 rounded-lg"
+      >
+        {editingCentreId ? <Save size={18} /> : <Plus size={18} />}
+        {editingCentreId ? 'Update Centre' : 'Add Centre'}
+      </button>
+
+      {editingCentreId && (
+        <button
+          type="button"
+          onClick={resetCentreForm}
+          className="border border-gray-300 px-5 py-2 rounded-lg"
+        >
+          Cancel Edit
+        </button>
+      )}
+    </div>
+  </form>
+
+  <div className="border-t pt-6">
+    <h3 className="font-semibold text-gray-800 mb-4">
+      Registered Recycling Centres ({centres.length})
+    </h3>
+
+    {centres.length === 0 ? (
+      <p className="text-gray-500 bg-gray-50 p-4 rounded-lg">
+        No recycling centres registered yet.
+      </p>
+    ) : (
+      <div className="space-y-4">
+        {centres.map((centre) => (
+          <div
+            key={centre.id}
+            className="border border-gray-200 rounded-lg p-4 flex flex-col md:flex-row md:justify-between gap-4"
+          >
+            <div className="flex-1">
+              <h4 className="font-bold text-gray-900">
+                {centre.name}
+              </h4>
+
+              <p className="text-sm text-gray-600 mt-1">
+                {centre.address}
+              </p>
+
+              {centre.description && (
+                <p className="text-sm text-gray-500 mt-2">
+                  {centre.description}
+                </p>
+              )}
+
+              <p className="text-sm text-gray-600 mt-2">
+                Phone: {centre.phone || 'Not provided'}
+              </p>
+
+              <p className="text-sm text-gray-600 mt-1">
+                Coordinates: {centre.latitude}, {centre.longitude}
+              </p>
+
+              <div className="flex flex-wrap gap-2 mt-3">
+                {(centre.acceptedWaste || []).map((waste, index) => (
+                  <span
+                    key={`${centre.id}-${waste}-${index}`}
+                    className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full"
+                  >
+                    {waste}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleEditCentre(centre)}
+                className="flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-3 py-2 rounded-lg h-fit"
+              >
+                <Pencil size={16} />
+                Edit
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDeleteCentre(centre.id)}
+                className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg h-fit"
+              >
+                <Trash2 size={16} />
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</section>
             {/* Waste reports management */}
             <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-10">
               <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
