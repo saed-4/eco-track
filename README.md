@@ -163,6 +163,22 @@ The project focuses on improving coordination, visibility, and participation in 
 - The automated test suite is limited; comprehensive end-to-end tests remain future work.
 - Photo upload storage integration is not yet fully implemented; the report/activity forms currently support image URL fields where provided.
 
+## Application Screenshots
+
+### Home Page
+![Home Page](screenshots/home.png)
+
+### Resident Dashboard
+![Resident Dashboard](screenshots/resident-dashboard.png)
+
+### Collector Dashboard
+![Collector Dashboard](screenshots/collector-dashboard.png)
+
+### Admin Dashboard
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+### Recycling Centres
+![Recycling Centres](screenshots/recycling-centres.png)
 ## Author
 
 Developed as an individual capstone project. The repository history records the implementation milestones.
